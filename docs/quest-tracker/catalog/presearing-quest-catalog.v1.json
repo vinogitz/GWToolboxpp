@@ -332,25 +332,25 @@
     {
       "id": "toolbox-live-exports-2026-11",
       "kind": "toolbox_live_export",
-      "title": "Local Quest Progress Contract v1 exports of this fork (SZABOBE16IRX9 profile, 2026-10-17..2026-11-25)",
+      "title": "Local Quest Progress Contract v1 exports of this fork (<profile>, 2026-10-17..2026-11-25)",
       "retrievedAt": "2026-11-26",
       "note": "Read-only, not copied into the repo. gameQuestId + state + objective count only; questName and objective text are empty in these files. Character profession taken from primaryProfession (3 = monk, 5 = mesmer)."
     },
     {
       "id": "in-game-f10-help-quest-1462-2026-11-27",
       "kind": "wiki_game_link",
-      "title": "F10 Help panel Game link capture for Quest 1462 (Bence, 2026-11-27)",
+      "title": "F10 Help panel Game link capture for Quest 1462 (maintainer, 2026-11-27)",
       "url": "https://wiki.guildwars.com/wiki/Getting_Started_in_Guild_Wars?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_1462%26redirect%3Dno",
       "retrievedAt": "2026-11-27",
-      "note": "Opened from the vanilla Guild Wars Help panel (F10) with Toolbox not loaded, on a Pre-Searing primary Monk, with the quest in the log. The browser landed on this URL and the page returned HTTP 403. The pre-redirect title Game_link:Quest_1462 is taken from the rdfrom query parameter. Captured by Bence as URL text; no screenshot. Time: about 02:55 Europe/Budapest."
+      "note": "Opened from the vanilla Guild Wars Help panel (F10) with Toolbox not loaded, on a Pre-Searing primary Monk, with the quest in the log. The browser landed on this URL and the page returned HTTP 403. The pre-redirect title Game_link:Quest_1462 is taken from the rdfrom query parameter. Captured by the maintainer as URL text; no screenshot. Time: about 02:55 Europe/Budapest."
     },
     {
       "id": "in-game-f10-help-quest-84-2026-11-27",
       "kind": "wiki_game_link",
-      "title": "F10 Help panel Game link capture for Quest 84 (Bence, 2026-11-27)",
+      "title": "F10 Help panel Game link capture for Quest 84 (maintainer, 2026-11-27)",
       "url": "https://wiki.guildwars.com/wiki/Monk_Test?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_84%26redirect%3Dno",
       "retrievedAt": "2026-11-27",
-      "note": "Opened from the vanilla Guild Wars Help panel (F10) with Toolbox not loaded, on a Pre-Searing primary Monk, with the quest in the log. The pre-redirect title Game_link:Quest_84 is taken from the rdfrom query parameter of the captured URL. Captured by Bence as URL text; no screenshot. Date: 2026-11-27, Europe/Budapest."
+      "note": "Opened from the vanilla Guild Wars Help panel (F10) with Toolbox not loaded, on a Pre-Searing primary Monk, with the quest in the log. The pre-redirect title Game_link:Quest_84 is taken from the rdfrom query parameter of the captured URL. Captured by the maintainer as URL text; no screenshot. Date: 2026-11-27, Europe/Budapest."
     }
   ],
   "quests": [
@@ -396,7 +396,7 @@
             "campaignContext": "prophecies",
             "professionContext": "monk",
             "preRedirect": true,
-            "note": "Quest log name observed as Getting Started in Guild Wars. Region context: Pre-Searing (ascalon_pre_searing); campaignContext is prophecies because that is the catalog campaign field. Primary profession Monk. Method: F10 Help panel, Toolbox not loaded. The opened page returned HTTP 403. The pre-redirect title Game_link:Quest_1462 was taken from the rdfrom parameter of the captured URL, not from a Redirected from page header (that header is suppressed by the wiki ingame-help prefix, and the rdfrom landing page is 403). Captured by Bence on 2026-11-27 at about 02:55 Europe/Budapest, as URL text, no screenshot."
+            "note": "Quest log name observed as Getting Started in Guild Wars. Region context: Pre-Searing (ascalon_pre_searing); campaignContext is prophecies because that is the catalog campaign field. Primary profession Monk. Method: F10 Help panel, Toolbox not loaded. The opened page returned HTTP 403. The pre-redirect title Game_link:Quest_1462 was taken from the rdfrom parameter of the captured URL, not from a Redirected from page header (that header is suppressed by the wiki ingame-help prefix, and the rdfrom landing page is 403). Captured by the maintainer on 2026-11-27 at about 02:55 Europe/Budapest, as URL text, no screenshot."
           }
         ],
         "note": "In-game F10 Help panel capture on 2026-11-27 binds the quest-log name to Game_link:Quest_1462 (rdfrom parameter of a 403 URL). Auto-linkable."
@@ -781,7 +781,7 @@
             "campaignContext": "prophecies",
             "professionContext": "monk",
             "preRedirect": true,
-            "note": "Quest log name observed as Monk Test. Region context: Pre-Searing (ascalon_pre_searing); campaignContext is prophecies because that is the catalog campaign field. Primary profession Monk. Method: F10 Help panel, Toolbox not loaded. The pre-redirect title Game_link:Quest_84 was taken from the rdfrom parameter of the captured URL, not from a Redirected from page header. Captured by Bence on 2026-11-27, as URL text, no screenshot."
+            "note": "Quest log name observed as Monk Test. Region context: Pre-Searing (ascalon_pre_searing); campaignContext is prophecies because that is the catalog campaign field. Primary profession Monk. Method: F10 Help panel, Toolbox not loaded. The pre-redirect title Game_link:Quest_84 was taken from the rdfrom parameter of the captured URL, not from a Redirected from page header. Captured by the maintainer on 2026-11-27, as URL text, no screenshot."
           }
         ],
         "note": "In-game F10 Help panel capture on 2026-11-27 binds the quest-log name to Game_link:Quest_84 (rdfrom parameter of the captured URL). Auto-linkable."

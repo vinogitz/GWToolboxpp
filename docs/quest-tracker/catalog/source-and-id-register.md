@@ -43,7 +43,7 @@ TaskSpec: `TOOLBOX-QUEST-CATALOG-CHAINS-01` · katalógus `0.3.0-pilot` · wiki-
 
 ## Helyi élő megfigyelések (`toolbox-live-exports-2026-11`)
 
-Forrás: a fork helyi Contract v1 exportjai (`Documents/GWToolboxpp/SZABOBE16IRX9/QuestProgress/exports/...`, 2026-10-17 és 2026-11-25 között). A fájlokat csak olvastuk, nem másoltuk a repóba. Hat karakter szerepel bennük, ebből öt `isPreSearing=true`. A karakterazonosítók itt nem szerepelnek.
+Forrás: a fork helyi Contract v1 exportjai (local QuestProgress exports, 2026-10-17 és 2026-11-25 között). A fájlokat csak olvastuk, nem másoltuk a repóba. Hat karakter szerepel bennük, ebből öt `isPreSearing=true`. A karakterazonosítók itt nem szerepelnek.
 
 | `gameQuestId` | wiki game-link cím | Hol jelent meg | Szerkezeti megfigyelés |
 | --- | --- | --- | --- |
@@ -96,16 +96,16 @@ További Pre-Searing ID-k is megjelentek, ezek a pilot hatókörén kívül esne
 | `gww-template-standard-prerequisites` | `wiki_template` | Template:Standard prerequisites | 2723807 (2026-04-01T22:17:06Z) | https://wiki.guildwars.com/wiki/Template:Standard_prerequisites |
 | `repo-hintsmodule-quest-56` | `repo_code` | HintsModule OnQuestAdded_UIMessage: case 56 // Adventure with an ally | bbe0576c0 | GWToolboxdll/Modules/HintsModule.cpp |
 | `repo-gwca-questids` | `repo_code` | GWCA Constants QuestID enum | blob 348074fcb3942e44311249bcd0dd0dbfd8719269 | Dependencies/GWCA/include/GWCA/Constants/QuestIDs.h |
-| `toolbox-live-exports-2026-11` | `toolbox_live_export` | Local Quest Progress Contract v1 exports of this fork (SZABOBE16IRX9 profile, 2026-10-17..2026-11-25) | — | helyi, nem a repóban |
-| `in-game-f10-help-quest-1462-2026-11-27` | `wiki_game_link` | F10 Help panel Game link capture for Quest 1462 (Bence, 2026-11-27) | — (élő kliens, nem wiki-revízió) | https://wiki.guildwars.com/wiki/Getting_Started_in_Guild_Wars?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_1462%26redirect%3Dno |
-| `in-game-f10-help-quest-84-2026-11-27` | `wiki_game_link` | F10 Help panel Game link capture for Quest 84 (Bence, 2026-11-27) | — (élő kliens, nem wiki-revízió) | https://wiki.guildwars.com/wiki/Monk_Test?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_84%26redirect%3Dno |
+| `toolbox-live-exports-2026-11` | `toolbox_live_export` | Local Quest Progress Contract v1 exports of this fork (<profile>, 2026-10-17..2026-11-25) | — | helyi, nem a repóban |
+| `in-game-f10-help-quest-1462-2026-11-27` | `wiki_game_link` | F10 Help panel Game link capture for Quest 1462 (maintainer, 2026-11-27) | — (élő kliens, nem wiki-revízió) | https://wiki.guildwars.com/wiki/Getting_Started_in_Guild_Wars?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_1462%26redirect%3Dno |
+| `in-game-f10-help-quest-84-2026-11-27` | `wiki_game_link` | F10 Help panel Game link capture for Quest 84 (maintainer, 2026-11-27) | — (élő kliens, nem wiki-revízió) | https://wiki.guildwars.com/wiki/Monk_Test?rdfrom=https%3A%2F%2Fwiki.guildwars.com%2Findex.php%3Ftitle%3DGame_link%3AQuest_84%26redirect%3Dno |
 
 A wiki revíziók a `https://wiki.guildwars.com/index.php?oldid=<revisionId>` címen érhetők el. A katalógus leírásai saját megfogalmazású, tényszerű összefoglalók; a forrást az URL és a revízió azonosítja.
 
 
 ## Játékbeli rögzítés — Getting Started in Guild Wars (1462)
 
-- Dátum: 2026-11-27, kb. 02:55 (Europe/Budapest, UTC+1). Rögzítette: Bence. Képernyőkép nem készült; az URL szövegként érkezett.
+- Dátum: 2026-11-27, kb. 02:55 (Europe/Budapest, UTC+1). Rögzítette: maintainer. Képernyőkép nem készült; az URL szövegként érkezett.
 - Kontextus: Pre-Searing, elsődleges szakma Monk. A küldetés bent volt a naplóban. A naplóban látható név: Getting Started in Guild Wars. A katalógus `campaign` mezője `prophecies`, a Pre-Searing a `region` (`ascalon_pre_searing`); a bizonyíték `campaignContext` értéke ezért `prophecies`, a Pre-Searing a megjegyzésben szerepel.
 - Módszer: a vanilla kliens Help panelje (F10), Toolbox nélkül. A Community Wiki / Quests listában a küldetés linkjére kattintott.
 - A böngészőben megnyílt URL (a lap HTTP 403 Forbidden választ adott):
@@ -116,7 +116,7 @@ A wiki revíziók a `https://wiki.guildwars.com/index.php?oldid=<revisionId>` c�
 
 ## Játékbeli rögzítés — Monk Test (84)
 
-- Dátum: 2026-11-27 (Europe/Budapest, UTC+1). Rögzítette: Bence. Képernyőkép nem készült; az URL szövegként érkezett.
+- Dátum: 2026-11-27 (Europe/Budapest, UTC+1). Rögzítette: maintainer. Képernyőkép nem készült; az URL szövegként érkezett.
 - Kontextus: Pre-Searing, elsődleges szakma Monk. A küldetés bent volt a naplóban. A naplóban látható név: Monk Test. A katalógus `campaign` mezője `prophecies`, a Pre-Searing a `region` (`ascalon_pre_searing`); a bizonyíték `campaignContext` értéke ezért `prophecies`, a Pre-Searing a megjegyzésben szerepel.
 - Módszer: a vanilla kliens Help panelje (F10), Toolbox nélkül. A Community Wiki / Quests listában a küldetés linkjére kattintott.
 - A böngészőben megnyílt URL:
