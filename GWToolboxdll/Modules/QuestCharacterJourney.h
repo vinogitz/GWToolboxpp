@@ -319,6 +319,11 @@ void AppendUniqueJourneyEvents(
 
 void AppendJourneyEventsAddedSince(
     std::vector<JourneyEventRecord>& into,
+    const std::vector<JourneyEventRecord>& after,
+    size_t before_size);
+
+void AppendJourneyEventsAddedSince(
+    std::vector<JourneyEventRecord>& into,
     const std::vector<JourneyEventRecord>& before,
     const std::vector<JourneyEventRecord>& after);
 

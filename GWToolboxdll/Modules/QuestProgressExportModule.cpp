@@ -404,26 +404,27 @@ void QuestProgressExportModule::Update(float delta)
                     }
                     return nullptr;
                 }();
+                const std::vector<QuestProgress::JourneyEventRecord> no_journey_events;
+                const auto& existing_events =
+                    stored != nullptr ? stored->journey_events : no_journey_events;
+                const auto journey_events_before = existing_events.size();
                 auto journey = QuestProgress::SampleLiveJourneySnapshot(
                     wall_now,
                     stored ? stored->titles : std::map<uint32_t, QuestProgress::TitleStateRecord>{},
                     stored ? stored->last_known_level : std::nullopt,
                     stored ? stored->last_map_id : std::nullopt,
-                    stored ? stored->journey_events : std::vector<QuestProgress::JourneyEventRecord>{});
+                    existing_events);
                 journey.identity_captured = true;
                 journey.account_key = progress_.identity().account_key;
                 journey.character_key = progress_.identity().character_key;
                 auto journey_for_archive = journey;
-                const auto journey_events_before = stored
-                    ? stored->journey_events
-                    : std::vector<QuestProgress::JourneyEventRecord>{};
                 progress_.IngestJourneySnapshot(std::move(journey));
                 for (const auto& [key, ch] : progress_.account_store().characters) {
                     if (key == progress_.identity().character_key) {
                         QuestProgress::AppendJourneyEventsAddedSince(
                             journey_for_archive.new_events,
-                            journey_events_before,
-                            ch.journey_events);
+                            ch.journey_events,
+                            journey_events_before);
                         break;
                     }
                 }
@@ -441,8 +442,7 @@ void QuestProgressExportModule::Update(float delta)
                         }
                         return nullptr;
                     }();
-                    const auto& prior = after ? after->journey_events
-                                             : std::vector<QuestProgress::JourneyEventRecord>{};
+                    const auto& prior = after != nullptr ? after->journey_events : no_journey_events;
                     std::vector<QuestProgress::JourneyEventRecord> timed;
                     for (const auto& hint : hints) {
                         const auto hint_at = QuestProgress::FormatCanonicalUtc(hint.wall_at);
