@@ -731,6 +731,68 @@ void TestLockTimeoutBackoff()
     Expect(svc.persist_attempt_count() >= attempts1 + 1, "backoff_retry_after_delay");
 }
 
+void TestBackoffHoldsThroughContinuousChanges()
+{
+    const auto dir = MakeTempDir();
+    QuestProgressService svc;
+    svc.Initialize();
+    svc.SetStoreDirectory(dir);
+    svc.SetLockTimeoutMs(100);
+    const auto id_a = PersistentId(kAcct, kCharA, "HeroA");
+    const auto id_b = PersistentId(kAcct, kCharB, "HeroB");
+    svc.BindIdentity(id_a);
+    const auto t0 = std::chrono::steady_clock::time_point(std::chrono::seconds(1'000'000));
+    svc.IngestSnapshot(MakeSnap(1, {Q(100)}), Wall(1), t0);
+
+    {
+        MutexHold hold(BuildAccountMutexName(NormalizeAccountKey(kAcct)));
+        Expect(hold.ok(), "cont_backoff_mutex");
+        svc.Tick(t0 + 1100ms, Wall(2));
+        svc.Tick(t0 + 1600ms, Wall(3));
+        const auto failed_at = t0 + 2600ms;
+        svc.Tick(failed_at, Wall(4));
+        Expect(svc.persist_latch() == PersistLatch::BlockedRetryable, "cont_backoff_latched");
+        const auto retry_at = svc.next_persist_retry_at();
+        Expect(retry_at.time_since_epoch().count() != 0, "cont_backoff_deadline_set");
+        Expect(retry_at >= failed_at + 1500ms, "cont_backoff_longer_than_debounce");
+        const auto attempts = svc.persist_attempt_count();
+
+        const auto change_at = retry_at - 1500ms;
+        svc.IngestSnapshot(MakeSnap(2, {Q(100), Q(101)}), Wall(5), change_at);
+        svc.IngestSnapshot(MakeSnap(3, {Q(100), Q(101), Q(102)}), Wall(6), change_at + 200ms);
+        svc.Tick(change_at + 200ms, Wall(7));
+        Expect(svc.persist_attempt_count() == attempts, "cont_backoff_no_attempt_on_change");
+        Expect(svc.persist_latch() == PersistLatch::BlockedRetryable, "cont_backoff_latch_kept");
+        svc.Tick(change_at + 1200ms, Wall(8));
+        Expect(svc.persist_attempt_count() == attempts, "cont_backoff_no_attempt_before_deadline");
+        Expect(change_at + 1200ms < retry_at, "cont_backoff_due_tick_before_deadline");
+    }
+
+    const auto retry_at = svc.next_persist_retry_at();
+    const auto attempts = svc.persist_attempt_count();
+    svc.Tick(retry_at, Wall(9));
+    Expect(svc.persist_attempt_count() == attempts + 1, "cont_backoff_retries_when_due");
+    Expect(svc.successful_save_count() == 1, "cont_backoff_saves_after_deadline");
+    Expect(!svc.semantic_dirty(), "cont_backoff_clean_after_save");
+
+    QuestProgressService switched;
+    switched.Initialize();
+    switched.SetStoreDirectory(MakeTempDir());
+    switched.SetLockTimeoutMs(100);
+    switched.BindIdentity(id_a);
+    switched.IngestSnapshot(MakeSnap(1, {Q(100)}), Wall(1), t0);
+    {
+        MutexHold hold(BuildAccountMutexName(NormalizeAccountKey(kAcct)));
+        Expect(hold.ok(), "switch_retry_mutex");
+        switched.Tick(t0 + 1100ms, Wall(2));
+        Expect(switched.next_persist_retry_at().time_since_epoch().count() != 0, "switch_retry_deadline_set");
+        switched.BindIdentity(id_b);
+        Expect(switched.identity().character_key == id_b.character_key, "switch_retry_bound_other");
+        Expect(switched.next_persist_retry_at().time_since_epoch().count() == 0, "switch_retry_not_inherited");
+        Expect(switched.detached_session_count() == 1, "switch_retry_previous_detached");
+    }
+}
+
 void TestDirtyGenerationSafety()
 {
     const auto dir = MakeTempDir();
@@ -1412,6 +1474,110 @@ void TestMetadataBackfill()
     Expect(svc.identity().character_key == id_empty.character_key, "meta_key_stable");
 }
 
+void TestArchiveIngestDebounceAndCap()
+{
+    const auto t0 = std::chrono::steady_clock::time_point(std::chrono::seconds(1'000'000));
+    const char* kUtc = "2026-07-25T20:00:00.000Z";
+
+    auto open = []() {
+        QuestProgressService svc;
+        svc.Initialize();
+        svc.SetStoreDirectory(MakeTempDir());
+        svc.BindIdentity(PersistentId(kAcct, kCharA, "Hero"));
+        return svc;
+    };
+    auto xp = [](uint32_t value) {
+        JourneySnapshotResult snapshot;
+        snapshot.experience_total = value;
+        return snapshot;
+    };
+
+    {
+        auto svc = open();
+        svc.IngestJourneySnapshot(xp(100), t0);
+        svc.IngestJourneySnapshot(xp(150), t0 + 400ms);
+        svc.Tick(t0 + 1000ms, Wall(1));
+        Expect(svc.successful_save_count() == 0, "debounce_changes_within_1s_wait");
+        svc.Tick(t0 + 1400ms, Wall(2));
+        Expect(svc.successful_save_count() == 1, "debounce_changes_within_1s_one_save");
+        const auto& stored = svc.account_store().characters.at(svc.identity().character_key);
+        Expect(stored.experience_total == 150u, "debounce_keeps_latest_xp");
+    }
+
+    {
+        auto svc = open();
+        bool saved_early = false;
+        for (int step = 0; step <= 20; ++step) {
+            const auto at = t0 + std::chrono::milliseconds(step * 500);
+            svc.IngestJourneySnapshot(xp(1000 + static_cast<uint32_t>(step)), at);
+            svc.Tick(at, Wall(10 + step));
+            if (step < 20 && svc.successful_save_count() != 0) {
+                saved_early = true;
+            }
+        }
+        Expect(!saved_early, "cap_holds_under_continuous_xp");
+        Expect(svc.successful_save_count() == 1, "cap_save_by_10s");
+        const auto& stored = svc.account_store().characters.at(svc.identity().character_key);
+        Expect(stored.experience_total == 1020u, "cap_saves_latest_xp");
+    }
+
+    {
+        auto svc = open();
+        const auto id_b = PersistentId(kAcct, kCharB, "HeroB");
+        svc.IngestJourneySnapshot(xp(5), t0);
+        Expect(svc.successful_save_count() == 0, "switch_still_debouncing");
+        svc.BindIdentity(id_b);
+        Expect(svc.successful_save_count() == 1, "switch_flushes_immediately");
+    }
+
+    {
+        auto svc = open();
+        svc.IngestJourneySnapshot(xp(9), t0);
+        Expect(svc.successful_save_count() == 0, "exit_still_debouncing");
+        svc.SignalTerminate();
+        svc.Terminate();
+        Expect(svc.successful_save_count() == 1, "exit_flushes_immediately");
+    }
+
+    {
+        auto svc = open();
+        MissionRecord row;
+        row.map_id = 248;
+        row.completed_normal = true;
+        row.last_observed_at = kUtc;
+        svc.IngestMissionCompletion({{row.map_id, row}}, t0);
+        svc.Tick(t0 + 100ms, Wall(1));
+        Expect(svc.successful_save_count() == 0, "mission_debounce_waits");
+        svc.Tick(t0 + 1000ms, Wall(2));
+        Expect(svc.successful_save_count() == 1, "mission_debounce_one_save");
+    }
+
+    {
+        auto svc = open();
+        HomSnapshotRecord hom;
+        hom.observed_at = kUtc;
+        hom.resilience_points = 2;
+        svc.IngestHomSnapshot(std::move(hom), t0);
+        svc.Tick(t0 + 100ms, Wall(1));
+        Expect(svc.successful_save_count() == 0, "hom_debounce_waits");
+        svc.Tick(t0 + 1000ms, Wall(2));
+        Expect(svc.successful_save_count() == 1, "hom_debounce_one_save");
+    }
+
+    {
+        auto svc = open();
+        JourneyEventRecord event;
+        event.kind = "map_enter";
+        event.map_id = 81;
+        event.observed_at = kUtc;
+        svc.IngestJourneyEvents({event}, t0);
+        svc.Tick(t0 + 100ms, Wall(1));
+        Expect(svc.successful_save_count() == 0, "events_debounce_waits");
+        svc.Tick(t0 + 1000ms, Wall(2));
+        Expect(svc.successful_save_count() == 1, "events_debounce_one_save");
+    }
+}
+
 void TestTerminalAbsenceViaService()
 {
     const auto dir = MakeTempDir();
@@ -1453,6 +1619,7 @@ void RunBatch2CServiceTests()
     TestMultipleFailedSwitchesPreserveBoth();
     TestEvidenceOrderingAcrossSwitch();
     TestLockTimeoutBackoff();
+    TestBackoffHoldsThroughContinuousChanges();
     TestDirtyGenerationSafety();
     TestDiagnosticsBounded();
     TestLogoutUnbindAndMapLoad();
@@ -1467,5 +1634,6 @@ void RunBatch2CServiceTests()
     TestBlockedCounterTransitionOnly();
     TestCrossCharacterSnapshotBarrier();
     TestMetadataBackfill();
+    TestArchiveIngestDebounceAndCap();
     TestTerminalAbsenceViaService();
 }
