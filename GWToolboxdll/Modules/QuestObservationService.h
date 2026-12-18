@@ -84,6 +84,7 @@ public:
     void DrainPendingEvidence(std::vector<QuestEvidenceStamp>& out);
 
     void DrainPendingJourneyHints(std::vector<JourneyMilestoneHint>& out);
+    [[nodiscard]] bool HasPendingJourneyHints() const;
 
     bool ConsumeLogoutSignal();
     [[nodiscard]] bool MapLoadLatched() const { return map_load_latched_; }

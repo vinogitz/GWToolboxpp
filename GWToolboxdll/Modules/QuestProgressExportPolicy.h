@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -13,6 +14,27 @@ namespace QuestProgress {
 inline bool ShouldRunCollection(bool module_ready, bool collection_enabled, bool terminating)
 {
     return module_ready && collection_enabled && !terminating;
+}
+
+inline constexpr auto kMissionJourneySampleInterval = std::chrono::milliseconds(1000);
+
+struct MissionJourneySampleSignals {
+    std::chrono::steady_clock::time_point steady_now{};
+    std::chrono::steady_clock::time_point last_sample{};
+    bool sampled_before = false;
+    bool map_changed = false;
+    bool character_changed = false;
+    bool force_baseline = false;
+    bool pending_milestone_hint = false;
+};
+
+inline bool ShouldSampleMissionAndJourney(const MissionJourneySampleSignals& signals)
+{
+    if (signals.map_changed || signals.character_changed || signals.force_baseline
+        || signals.pending_milestone_hint || !signals.sampled_before) {
+        return true;
+    }
+    return signals.steady_now - signals.last_sample >= kMissionJourneySampleInterval;
 }
 
 enum class CollectionLifecycleAction {

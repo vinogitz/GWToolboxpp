@@ -10,6 +10,7 @@
 #include <Modules/QuestProgressService.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -88,6 +89,7 @@ private:
     bool awaiting_fresh_observation_ = false;
     bool resume_session_gap_pending_ = false;
     bool archive_force_baseline_ = true;
+    std::optional<std::chrono::steady_clock::time_point> last_mission_journey_sample_;
     bool archive_export_pending_ = false;
     uint64_t inventory_map_epoch_ = 0;
     std::optional<uint32_t> inventory_last_map_id_{};
