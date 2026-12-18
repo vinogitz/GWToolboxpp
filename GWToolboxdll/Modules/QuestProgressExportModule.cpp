@@ -334,6 +334,7 @@ void QuestProgressExportModule::Update(float delta)
             inventory_loading_boundary_active_ = false;
         }
 
+        bool character_changed = false;
         if (logout) {
             progress_.UnbindIdentity();
             inventory_observation_.ClearBoundIdentity();
@@ -347,7 +348,7 @@ void QuestProgressExportModule::Update(float delta)
             signals.sampled_persistent = next.kind == QuestProgress::IdentityKind::Persistent;
             signals.sampled_account = next.account_key;
             signals.sampled_character = next.character_key;
-            const bool character_changed =
+            character_changed =
                 progress_.identity().kind != next.kind
                 || progress_.identity().account_key != next.account_key
                 || progress_.identity().character_key != next.character_key;
@@ -393,9 +394,27 @@ void QuestProgressExportModule::Update(float delta)
 
             if (snap && world_ready && !progress_.awaiting_post_bind_snapshot() && !character_uuid.empty()) {
                 const auto quest_snap = QuestProgress::ToQuestSnapshot(*snap);
-                auto missions = QuestProgress::SampleLiveMissionCompletion(wall_now);
-                progress_.IngestMissionCompletion(missions);
+                const auto map_id_value = static_cast<uint32_t>(GW::Map::GetMapID());
+                const std::optional<uint32_t> map_opt =
+                    map_id_value != 0 ? std::optional<uint32_t>(map_id_value) : std::nullopt;
+                const bool map_changed = map_opt.has_value() && map_opt != inventory_last_map_id_;
+                QuestProgress::MissionJourneySampleSignals cadence;
+                cadence.steady_now = steady_now;
+                cadence.sampled_before = last_mission_journey_sample_.has_value();
+                if (cadence.sampled_before) {
+                    cadence.last_sample = *last_mission_journey_sample_;
+                }
+                cadence.map_changed = map_changed;
+                cadence.character_changed = character_changed;
+                cadence.force_baseline = archive_force_baseline_;
+                cadence.pending_milestone_hint = observation_.HasPendingJourneyHints();
+                const bool sample_mission_journey = QuestProgress::ShouldSampleMissionAndJourney(cadence);
 
+                std::map<uint32_t, QuestProgress::MissionRecord> missions;
+                const std::map<uint32_t, QuestProgress::MissionRecord>* missions_ptr = nullptr;
+                QuestProgress::JourneySnapshotResult journey_for_archive;
+                const QuestProgress::JourneySnapshotResult* journey_ptr = nullptr;
+                std::vector<QuestProgress::Archive::ArchiveMilestoneHint> archive_hints;
                 const auto* stored = [&]() -> const QuestProgress::StoredCharacter* {
                     for (const auto& [key, ch] : progress_.account_store().characters) {
                         if (key == progress_.identity().character_key) {
@@ -404,62 +423,70 @@ void QuestProgressExportModule::Update(float delta)
                     }
                     return nullptr;
                 }();
-                const std::vector<QuestProgress::JourneyEventRecord> no_journey_events;
-                const auto& existing_events =
-                    stored != nullptr ? stored->journey_events : no_journey_events;
-                const auto journey_events_before = existing_events.size();
-                auto journey = QuestProgress::SampleLiveJourneySnapshot(
-                    wall_now,
-                    stored ? stored->titles : std::map<uint32_t, QuestProgress::TitleStateRecord>{},
-                    stored ? stored->last_known_level : std::nullopt,
-                    stored ? stored->last_map_id : std::nullopt,
-                    existing_events);
-                journey.identity_captured = true;
-                journey.account_key = progress_.identity().account_key;
-                journey.character_key = progress_.identity().character_key;
-                auto journey_for_archive = journey;
-                progress_.IngestJourneySnapshot(std::move(journey));
-                for (const auto& [key, ch] : progress_.account_store().characters) {
-                    if (key == progress_.identity().character_key) {
-                        QuestProgress::AppendJourneyEventsAddedSince(
-                            journey_for_archive.new_events,
-                            ch.journey_events,
-                            journey_events_before);
-                        break;
-                    }
-                }
 
-                std::vector<JourneyMilestoneHint> hints;
-                observation_.DrainPendingJourneyHints(hints);
-                std::vector<QuestProgress::Archive::ArchiveMilestoneHint> archive_hints;
-                archive_hints.reserve(hints.size());
-                if (!hints.empty()) {
-                    const auto* after = [&]() -> const QuestProgress::StoredCharacter* {
-                        for (const auto& [key, ch] : progress_.account_store().characters) {
-                            if (key == progress_.identity().character_key) {
-                                return &ch;
-                            }
+                if (sample_mission_journey) {
+                    missions = QuestProgress::SampleLiveMissionCompletion(wall_now);
+                    progress_.IngestMissionCompletion(missions, steady_now);
+                    missions_ptr = &missions;
+
+                    const std::vector<QuestProgress::JourneyEventRecord> no_journey_events;
+                    const auto& existing_events =
+                        stored != nullptr ? stored->journey_events : no_journey_events;
+                    const auto journey_events_before = existing_events.size();
+                    auto journey = QuestProgress::SampleLiveJourneySnapshot(
+                        wall_now,
+                        stored ? stored->titles : std::map<uint32_t, QuestProgress::TitleStateRecord>{},
+                        stored ? stored->last_known_level : std::nullopt,
+                        stored ? stored->last_map_id : std::nullopt,
+                        existing_events);
+                    journey.identity_captured = true;
+                    journey.account_key = progress_.identity().account_key;
+                    journey.character_key = progress_.identity().character_key;
+                    journey_for_archive = journey;
+                    progress_.IngestJourneySnapshot(std::move(journey), steady_now);
+                    for (const auto& [key, ch] : progress_.account_store().characters) {
+                        if (key == progress_.identity().character_key) {
+                            QuestProgress::AppendJourneyEventsAddedSince(
+                                journey_for_archive.new_events,
+                                ch.journey_events,
+                                journey_events_before);
+                            break;
                         }
-                        return nullptr;
-                    }();
-                    const auto& prior = after != nullptr ? after->journey_events : no_journey_events;
-                    std::vector<QuestProgress::JourneyEventRecord> timed;
-                    for (const auto& hint : hints) {
-                        const auto hint_at = QuestProgress::FormatCanonicalUtc(hint.wall_at);
-                        if (!QuestProgress::IsCanonicalUtcTimestamp(hint_at)) {
-                            continue;
-                        }
-                        QuestProgress::Archive::ArchiveMilestoneHint archive_hint;
-                        archive_hint.kind = hint.kind;
-                        archive_hint.map_id = hint.map_id;
-                        archive_hint.observed_at = hint_at;
-                        archive_hints.push_back(archive_hint);
-                        QuestProgress::AppendUniqueJourneyEvents(
-                            timed,
-                            QuestProgress::BuildTimedMapClearEvents(
-                                hint.kind, hint.map_id, prior, hint_at));
                     }
-                    progress_.IngestJourneyEvents(std::move(timed));
+                    journey_ptr = &journey_for_archive;
+
+                    std::vector<JourneyMilestoneHint> hints;
+                    observation_.DrainPendingJourneyHints(hints);
+                    archive_hints.reserve(hints.size());
+                    if (!hints.empty()) {
+                        const auto* after = [&]() -> const QuestProgress::StoredCharacter* {
+                            for (const auto& [key, ch] : progress_.account_store().characters) {
+                                if (key == progress_.identity().character_key) {
+                                    return &ch;
+                                }
+                            }
+                            return nullptr;
+                        }();
+                        const auto& prior = after != nullptr ? after->journey_events : no_journey_events;
+                        std::vector<QuestProgress::JourneyEventRecord> timed;
+                        for (const auto& hint : hints) {
+                            const auto hint_at = QuestProgress::FormatCanonicalUtc(hint.wall_at);
+                            if (!QuestProgress::IsCanonicalUtcTimestamp(hint_at)) {
+                                continue;
+                            }
+                            QuestProgress::Archive::ArchiveMilestoneHint archive_hint;
+                            archive_hint.kind = hint.kind;
+                            archive_hint.map_id = hint.map_id;
+                            archive_hint.observed_at = hint_at;
+                            archive_hints.push_back(archive_hint);
+                            QuestProgress::AppendUniqueJourneyEvents(
+                                timed,
+                                QuestProgress::BuildTimedMapClearEvents(
+                                    hint.kind, hint.map_id, prior, hint_at));
+                        }
+                        progress_.IngestJourneyEvents(std::move(timed), steady_now);
+                    }
+                    last_mission_journey_sample_ = steady_now;
                 }
 
                 MaybeRefreshHallOfMonuments();
@@ -476,15 +503,12 @@ void QuestProgressExportModule::Update(float delta)
                     character_uuid,
                     observed_at,
                     &quest_snap,
-                    &missions,
-                    &journey_for_archive,
+                    missions_ptr,
+                    journey_ptr,
                     hom_ptr,
                     nullptr,
                     &archive_hints,
                     archive_force_baseline_);
-                const auto map_id_value = static_cast<uint32_t>(GW::Map::GetMapID());
-                const std::optional<uint32_t> map_opt =
-                    world_ready && map_id_value != 0 ? std::optional<uint32_t>(map_id_value) : std::nullopt;
                 if (map_opt) {
                     inventory_last_map_id_ = map_opt;
                 }

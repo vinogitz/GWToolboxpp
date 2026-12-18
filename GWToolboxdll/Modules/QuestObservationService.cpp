@@ -283,6 +283,12 @@ void QuestObservationService::DrainPendingJourneyHints(std::vector<JourneyMilest
     pending_journey_hints_.clear();
 }
 
+bool QuestObservationService::HasPendingJourneyHints() const
+{
+    std::scoped_lock lock(evidence_mutex_);
+    return !pending_journey_hints_.empty();
+}
+
 bool QuestObservationService::ConsumeLogoutSignal()
 {
     std::scoped_lock lock(evidence_mutex_);

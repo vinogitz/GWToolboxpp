@@ -73,6 +73,37 @@ std::chrono::system_clock::time_point Wall(int offset_sec)
     return std::chrono::system_clock::time_point(std::chrono::seconds(1'700'000'000 + offset_sec));
 }
 
+void TestMissionJourneySampleCadence()
+{
+    const auto t0 = std::chrono::steady_clock::time_point(std::chrono::seconds(1'000'000));
+    MissionJourneySampleSignals signals;
+    signals.steady_now = t0;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_before_first");
+
+    signals.sampled_before = true;
+    signals.last_sample = t0;
+    signals.steady_now = t0 + 999ms;
+    Expect(!ShouldSampleMissionAndJourney(signals), "sample_waits_inside_interval");
+
+    signals.steady_now = t0 + 1000ms;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_at_one_second");
+
+    signals.steady_now = t0 + 100ms;
+    signals.map_changed = true;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_on_map_change");
+    signals.map_changed = false;
+    signals.character_changed = true;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_on_character_change");
+    signals.character_changed = false;
+    signals.force_baseline = true;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_on_force_baseline");
+    signals.force_baseline = false;
+    signals.pending_milestone_hint = true;
+    Expect(ShouldSampleMissionAndJourney(signals), "sample_on_pending_hint");
+    signals.pending_milestone_hint = false;
+    Expect(!ShouldSampleMissionAndJourney(signals), "sample_still_waits_without_trigger");
+}
+
 void TestCollectionGateIndependentOfDisplayWindows()
 {
     Expect(ShouldRunCollection(true, true, false), "export_gate_ready_enabled");
@@ -317,6 +348,7 @@ void TestExportFingerprintIdempotent()
 
 void RunExportIndependenceTests()
 {
+    TestMissionJourneySampleCadence();
     TestCollectionGateIndependentOfDisplayWindows();
     TestLifecycleSingleRegisterUnregister();
     TestLifecycleRapidToggleAndTerminate();
