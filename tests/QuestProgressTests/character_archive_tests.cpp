@@ -469,14 +469,12 @@ void ArchiveJourneyTick(
     auto for_archive = journey;
     const auto& before_chars = progress.account_store().characters;
     const auto it = before_chars.find(id.character_key);
-    const auto before = it != before_chars.end()
-        ? it->second.journey_events
-        : std::vector<QuestProgress::JourneyEventRecord>{};
+    const auto before_size = it != before_chars.end() ? it->second.journey_events.size() : 0;
     progress.IngestJourneySnapshot(std::move(journey));
     QuestProgress::AppendJourneyEventsAddedSince(
         for_archive.new_events,
-        before,
-        progress.account_store().characters.at(id.character_key).journey_events);
+        progress.account_store().characters.at(id.character_key).journey_events,
+        before_size);
     IngestOwnedObservations(archive, kAcct, kChar, observed_at, nullptr, nullptr, &for_archive, nullptr,
         nullptr, nullptr, false);
 }
@@ -528,6 +526,86 @@ void TestServiceGeneratedFloodEventsReachArchive()
     Expect(CountArchivedJourneyEvents(archive, "skill_unlock") == 2, "flood_arch_repeat_no_dup_skill");
     Expect(CountArchivedJourneyEvents(archive, "map_unlock") == 1, "flood_arch_repeat_no_dup_map");
     Expect(CountArchivedJourneyEvents(archive, "hero_unlock") == 1, "flood_arch_repeat_no_dup_hero");
+}
+
+void TestAppendUniqueEmptyLeavesHistory()
+{
+    QuestProgress::JourneyEventRecord kept;
+    kept.kind = "skill_unlock";
+    kept.skill_id = 7;
+    kept.subject_key = "skill:7";
+    kept.observed_at = "2026-10-18T00:00:00.000Z";
+    std::vector<QuestProgress::JourneyEventRecord> into{kept};
+    QuestProgress::AppendUniqueJourneyEvents(into, {});
+    Expect(into.size() == 1 && into[0].skill_id == 7u, "append_unique_empty_unchanged");
+
+    std::vector<QuestProgress::JourneyEventRecord> history;
+    history.reserve(10000);
+    for (uint32_t skill_id = 1; skill_id <= 10000; ++skill_id) {
+        QuestProgress::JourneyEventRecord ev;
+        ev.kind = "skill_unlock";
+        ev.skill_id = skill_id;
+        ev.subject_key = "skill:" + std::to_string(skill_id);
+        ev.observed_at = "2026-10-18T00:00:00.000Z";
+        history.push_back(std::move(ev));
+    }
+    QuestProgress::JourneyEventRecord added = history.back();
+    added.skill_id = 10001;
+    added.subject_key = "skill:10001";
+    auto after = history;
+    after.push_back(added);
+
+    std::vector<QuestProgress::JourneyEventRecord> archived;
+    QuestProgress::AppendJourneyEventsAddedSince(archived, after, history.size());
+    Expect(archived.size() == 1 && archived[0].skill_id == 10001u, "append_since_10k_only_new");
+    Expect(after.size() == 10001, "append_since_10k_history_kept");
+
+    std::vector<QuestProgress::JourneyEventRecord> kept_archive{added};
+    QuestProgress::AppendJourneyEventsAddedSince(kept_archive, history, history.size() + 5);
+    Expect(kept_archive.size() == 1 && kept_archive[0].skill_id == 10001u, "append_since_shrink_does_not_drop");
+}
+
+void TestTenThousandJourneyEventsArchiveOnlyNew()
+{
+    FakeArchiveFs fs;
+    CharacterArchiveService archive;
+    archive.Configure(TempRoot("a_10k_events"), fs.Io(), SyncOpts());
+    archive.StartCaptureSession("s1");
+    archive.SetCollecting(true);
+
+    const auto store_dir = TempRoot("a_10k_events_store");
+    const auto id = QuestProgress::MakeSessionIdentity(kAcct, kChar, "Hero", "W", false);
+    QuestProgress::QuestProgressService progress;
+    progress.Initialize();
+    progress.SetStoreDirectory(store_dir);
+    progress.BindIdentity(id);
+
+    std::vector<QuestProgress::JourneyEventRecord> existing;
+    existing.reserve(10000);
+    for (uint32_t skill_id = 1; skill_id <= 10000; ++skill_id) {
+        QuestProgress::JourneyEventRecord ev;
+        ev.kind = "skill_unlock";
+        ev.skill_id = skill_id;
+        ev.subject_key = "skill:" + std::to_string(skill_id);
+        ev.observed_at = "2026-10-18T00:00:00.000Z";
+        existing.push_back(std::move(ev));
+    }
+    progress.IngestJourneyEvents(std::move(existing));
+
+    QuestProgress::JourneyEventRecord neu;
+    neu.kind = "skill_unlock";
+    neu.skill_id = 10001;
+    neu.subject_key = "skill:10001";
+    neu.observed_at = "2026-10-18T00:01:00.000Z";
+    JourneySnapshotResult journey;
+    journey.new_events.push_back(neu);
+    journey.identity_captured = true;
+    journey.account_key = id.account_key;
+    journey.character_key = id.character_key;
+    ArchiveJourneyTick(progress, archive, id, std::move(journey), "2026-10-18T00:01:00.000Z");
+    Expect(CountArchivedJourneyEvents(archive, "skill_unlock") == 1, "archive_10k_only_new_skill");
+    Expect(progress.account_store().characters.at(id.character_key).journey_events.size() == 10001,
+        "archive_10k_history_retained");
 }
 
 void TestAppendJourneyEventsAddedSinceDedupes()
@@ -2402,6 +2480,8 @@ void RunCharacterArchiveTests()
     TestA05LoadingAvailability();
     TestA06RawFloodRoundTrip();
     TestServiceGeneratedFloodEventsReachArchive();
+    TestAppendUniqueEmptyLeavesHistory();
+    TestTenThousandJourneyEventsArchiveOnlyNew();
     TestAppendJourneyEventsAddedSinceDedupes();
     TestA07MapAndSequenceOrder();
     TestA08WriteFailureNoFalseDurable();

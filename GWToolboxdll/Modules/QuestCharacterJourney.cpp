@@ -736,6 +736,9 @@ void AppendUniqueJourneyEvents(
     std::vector<JourneyEventRecord>& into,
     const std::vector<JourneyEventRecord>& incoming)
 {
+    if (incoming.empty()) {
+        return;
+    }
     std::set<std::string> seen;
     for (const auto& ev : into) {
         seen.insert(BuildJourneyEventFingerprint(ev));
@@ -750,20 +753,26 @@ void AppendUniqueJourneyEvents(
 
 void AppendJourneyEventsAddedSince(
     std::vector<JourneyEventRecord>& into,
+    const std::vector<JourneyEventRecord>& after,
+    size_t before_size)
+{
+    if (before_size >= after.size()) {
+        return;
+    }
+    std::vector<JourneyEventRecord> added;
+    added.reserve(after.size() - before_size);
+    for (size_t i = before_size; i < after.size(); ++i) {
+        added.push_back(after[i]);
+    }
+    AppendUniqueJourneyEvents(into, added);
+}
+
+void AppendJourneyEventsAddedSince(
+    std::vector<JourneyEventRecord>& into,
     const std::vector<JourneyEventRecord>& before,
     const std::vector<JourneyEventRecord>& after)
 {
-    std::set<std::string> known;
-    for (const auto& ev : before) {
-        known.insert(BuildJourneyEventFingerprint(ev));
-    }
-    std::vector<JourneyEventRecord> added;
-    for (const auto& ev : after) {
-        if (!known.count(BuildJourneyEventFingerprint(ev))) {
-            added.push_back(ev);
-        }
-    }
-    AppendUniqueJourneyEvents(into, added);
+    AppendJourneyEventsAddedSince(into, after, before.size());
 }
 
 } // namespace QuestProgress
