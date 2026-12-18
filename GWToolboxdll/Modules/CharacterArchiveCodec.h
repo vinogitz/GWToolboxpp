@@ -31,6 +31,8 @@ struct SegmentDecodeResult {
     std::string_view record_type);
 [[nodiscard]] std::string UInt64ToDecimalString(uint64_t value);
 [[nodiscard]] bool ParseUInt64Decimal(std::string_view text, uint64_t* out);
-[[nodiscard]] std::string SemanticPayloadForDedup(std::string_view payload_json);
+[[nodiscard]] std::string SemanticPayloadForDedup(
+    std::string_view payload_json,
+    bool ignore_revision = false);
 
 }

@@ -1066,6 +1066,79 @@ void TestA18LoadManyRecords()
     Expect(svc.Health().pending_bytes == 0, "a18_drained");
 }
 
+void TestQuestLogDedupIgnoresRevisionKeepsObjectiveChange()
+{
+    QuestSnapshot snap;
+    snap.revision = 4;
+    snap.world_ready = true;
+    QuestSnapshotQuest quest;
+    quest.game_quest_id = 42;
+    ObjectiveObservation objective;
+    objective.index = 0;
+    objective.completed = false;
+    objective.content_fingerprint = "obj-a";
+    objective.encoded_content = u"Speak to the guard";
+    quest.objectives.push_back(objective);
+    snap.quests.push_back(quest);
+    const auto first_payload = BuildQuestSnapshotPayloadJson(snap);
+    snap.revision = 9;
+    const auto same_payload = BuildQuestSnapshotPayloadJson(snap);
+    Expect(first_payload != same_payload, "ql_rev_payloads_differ");
+    Expect(first_payload.find("\"revision\":4") != std::string::npos, "ql_rev_written_4");
+    Expect(same_payload.find("\"revision\":9") != std::string::npos, "ql_rev_written_9");
+
+    FakeArchiveFs fs;
+    CharacterArchiveService svc;
+    svc.Configure(TempRoot("ql_rev"), fs.Io(), SyncOpts());
+    svc.StartCaptureSession("s1");
+    svc.SetCollecting(true);
+    Expect(svc.EnqueueStateSnapshot("quest_log", kAcct, kChar, "2026-10-18T00:00:00.000Z", "game_snapshot",
+               "confirmed", "available", first_payload, std::nullopt, "unknown", true)
+               .accepted,
+        "ql_rev_first");
+    Expect(svc.EnqueueStateSnapshot("quest_log", kAcct, kChar, "2026-10-18T00:00:01.000Z", "game_snapshot",
+               "confirmed", "available", same_payload, std::nullopt, "unknown", false)
+               .duplicate_suppressed,
+        "ql_rev_same_content_suppressed");
+
+    snap.quests[0].objectives[0].completed = true;
+    snap.revision = 10;
+    const auto changed_payload = BuildQuestSnapshotPayloadJson(snap);
+    Expect(svc.EnqueueStateSnapshot("quest_log", kAcct, kChar, "2026-10-18T00:00:02.000Z", "game_snapshot",
+               "confirmed", "available", changed_payload, std::nullopt, "unknown", false)
+               .accepted,
+        "ql_rev_objective_change_kept");
+
+    const auto read = svc.ReadCharacterStreamForTests(kAcct, kChar);
+    size_t quest_logs = 0;
+    bool kept_revision = false;
+    bool kept_objective_change = false;
+    for (const auto& rec : read.records) {
+        if (rec.family != "quest_log") {
+            continue;
+        }
+        ++quest_logs;
+        if (rec.payload_json.find("\"revision\":4") != std::string::npos) {
+            kept_revision = true;
+        }
+        if (rec.payload_json.find("\"completed\":true") != std::string::npos) {
+            kept_objective_change = true;
+        }
+    }
+    Expect(quest_logs == 2, "ql_rev_two_records");
+    Expect(kept_revision, "ql_rev_payload_keeps_revision");
+    Expect(kept_objective_change, "ql_rev_payload_keeps_objective");
+
+    Expect(svc.EnqueueStateSnapshot("journey_fields", kAcct, kChar, "2026-10-18T00:00:03.000Z", "game_snapshot",
+               "confirmed", "available", "{\"revision\":1,\"level\":2}", std::nullopt, "unknown", true)
+               .accepted,
+        "ql_rev_other_family_first");
+    Expect(!svc.EnqueueStateSnapshot("journey_fields", kAcct, kChar, "2026-10-18T00:00:04.000Z", "game_snapshot",
+                "confirmed", "available", "{\"revision\":2,\"level\":2}", std::nullopt, "unknown", false)
+                .duplicate_suppressed,
+        "ql_rev_other_family_keeps_revision");
+}
+
 void TestR07SemanticDedupIgnoresObservedAtKeepsAvailability()
 {
     FakeArchiveFs fs;
@@ -2495,6 +2568,7 @@ void RunCharacterArchiveTests()
     TestA16ServiceWriterReaderExport();
     TestA17PauseAndReject();
     TestA18LoadManyRecords();
+    TestQuestLogDedupIgnoresRevisionKeepsObjectiveChange();
     TestR07SemanticDedupIgnoresObservedAtKeepsAvailability();
     TestR02RestartDoesNotReuseRecordIds();
     TestR04ExportReadFailure();

@@ -177,6 +177,19 @@ bool ExtractObjectField(std::string_view object, std::string_view key, std::stri
     return false;
 }
 
+void EraseJsonMember(std::string& out, size_t key_pos, size_t value_end)
+{
+    auto erase_begin = key_pos;
+    if (erase_begin > 0 && out[erase_begin - 1] == ',') {
+        --erase_begin;
+    }
+    auto erase_end = value_end;
+    if (erase_begin == key_pos && erase_end < out.size() && out[erase_end] == ',') {
+        ++erase_end;
+    }
+    out.erase(erase_begin, erase_end - erase_begin);
+}
+
 } // namespace
 
 std::string EscapeJsonString(std::string_view value)
@@ -255,16 +268,16 @@ std::string MakeRecordId(
     return id;
 }
 
-std::string SemanticPayloadForDedup(std::string_view payload_json)
+std::string SemanticPayloadForDedup(std::string_view payload_json, bool ignore_revision)
 {
     std::string out(payload_json);
-    const std::string key = "\"observedAt\"";
+    const std::string observed_key = "\"observedAt\"";
     for (;;) {
-        const auto key_pos = out.find(key);
+        const auto key_pos = out.find(observed_key);
         if (key_pos == std::string::npos) {
             break;
         }
-        auto colon = out.find(':', key_pos + key.size());
+        auto colon = out.find(':', key_pos + observed_key.size());
         if (colon == std::string::npos) {
             break;
         }
@@ -287,15 +300,32 @@ std::string SemanticPayloadForDedup(std::string_view payload_json)
             }
             ++colon;
         }
-        auto erase_begin = key_pos;
-        if (erase_begin > 0 && out[erase_begin - 1] == ',') {
-            --erase_begin;
+        EraseJsonMember(out, key_pos, colon);
+    }
+    if (!ignore_revision) {
+        return out;
+    }
+    const std::string revision_key = "\"revision\"";
+    for (;;) {
+        const auto key_pos = out.find(revision_key);
+        if (key_pos == std::string::npos) {
+            break;
         }
-        auto erase_end = colon;
-        if (erase_begin == key_pos && erase_end < out.size() && out[erase_end] == ',') {
-            ++erase_end;
+        auto colon = out.find(':', key_pos + revision_key.size());
+        if (colon == std::string::npos) {
+            break;
         }
-        out.erase(erase_begin, erase_end - erase_begin);
+        ++colon;
+        while (colon < out.size() && (out[colon] == ' ' || out[colon] == '\t')) {
+            ++colon;
+        }
+        if (colon >= out.size() || out[colon] < '0' || out[colon] > '9') {
+            break;
+        }
+        while (colon < out.size() && out[colon] >= '0' && out[colon] <= '9') {
+            ++colon;
+        }
+        EraseJsonMember(out, key_pos, colon);
     }
     return out;
 }
