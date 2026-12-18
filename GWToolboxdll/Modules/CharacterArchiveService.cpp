@@ -841,7 +841,7 @@ ArchiveEnqueueResult CharacterArchiveService::EnqueueStateSnapshot(
     ArchiveEnqueueResult result;
     const std::string dedup_key = std::string(family) + "|" + std::string(account_uuid) + "|"
         + std::string(character_uuid) + "|" + std::string(state_context);
-    const auto semantic = SemanticPayloadForDedup(payload_json);
+    const auto semantic = SemanticPayloadForDedup(payload_json, family == "quest_log");
     const std::string continent_value = continent.empty() ? "unknown" : std::string(continent);
     {
         std::lock_guard lock(mutex_);
