@@ -906,6 +906,7 @@ int main()
     RunJourneyBaselineServiceIngestTests();
     RunAbandonProbeTests();
     RunChatEvidenceTests();
+    RunAgeDeathsRawChatDiagTests();
     RunContractExporterTests();
     RunExportIndependenceTests();
     RunExportRequestSessionTests();

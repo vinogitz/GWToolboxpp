@@ -38,6 +38,7 @@
 #include <Modules/GwDatModule.h>
 #include <Modules/HallOfMonumentsModule.h>
 #include <Modules/InventoryManager.h>
+#include <Modules/AgeDeathsRawChatDiag.h>
 #include <Modules/QuestProgressExportModule.h>
 #include <Modules/ItemDescriptionHandler.h>
 #include <Modules/Resources.h>
@@ -1297,6 +1298,7 @@ void GWToolbox::UpdateInitialising(float)
     ToggleModule(InventoryManager::Instance());
     ToggleModule(HallOfMonumentsModule::Instance());
     ToggleModule(QuestProgressExportModule::Instance());
+    ToggleModule(AgeDeathsRawChatDiag::Instance());
     ToggleModule(SettingsWindow::Instance());
     ToggleModule(AgentAppearanceWindow::Instance());
 

@@ -62,3 +62,7 @@ Ezeknek a wiki szerinti szövege ismert ([Special command](https://wiki.guildwar
 A `ChatFilter.cpp` `0x7BF4` és `0x7BF5` ágai a `You have been playing for...` fáradtságüzenet szűrői. Ez nem a `/age` és nem a `/deaths` válasz. Teljes kódolt üzenet nincs mellettük, csak ez a két első `wchar_t`.
 
 `Gw.exe` a szokásos telepítési utakon nem volt elérhető, ezért ezekre a sorokra élő nyers minta nem készült.
+
+## Diagnosztikai napló
+
+Az `Age Deaths Raw Chat Diag` modul alapból ki van kapcsolva. Bekapcsolva, ha a felhasználó `/age` vagy `/deaths` parancsot küld, 5 másodpercig a `CHANNEL_GLOBAL` `MessageServer` üzenetek nyers `wchar_t` sorozatát írja UTC időbélyeggel a `QuestProgress/diag/b1-age-deaths-raw-chat.log` fájlba. A modul nem parseol, nem küld parancsot, és nem ír archívumot. A hiányzó sorozatok élő mintája ebből a fájlból olvasható ki.
