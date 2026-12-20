@@ -26,6 +26,7 @@ void RunJourneyBaselineServiceIngestTests();
 void RunAbandonProbeTests();
 void RunChatEvidenceTests();
 void RunAgeDeathsRawChatDiagTests();
+void RunAgeDeathsChatParserTests();
 void RunContractExporterTests();
 void RunExportIndependenceTests();
 void RunExportRequestSessionTests();
