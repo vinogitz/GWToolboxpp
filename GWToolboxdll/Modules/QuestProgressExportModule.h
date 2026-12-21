@@ -50,6 +50,7 @@ public:
     QuestProgress::QuestProgressService& progress();
     const QuestProgress::QuestProgressService& progress() const;
     QuestObservationService& observation();
+    QuestProgress::Archive::CharacterArchiveService& archive();
 
     void RequestCollectionEnabled(bool enabled);
     void RequestExportContractV1(const QuestProgress::QuestProgressExportUiState& ui_at_click);

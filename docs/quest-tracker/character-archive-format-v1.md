@@ -95,6 +95,12 @@ Numeric fields from `GW::Item` owned copy: `itemId`, `agentId`, `modelId`, `mode
 | --- | --- | --- |
 | `item_correlation` | `event` | Honest request↔outcome / unpaired / ambiguous resolution over admitted raw `item_observation` / `inventory_change` `recordId`s |
 
+## B1 family (payloadVersion=1, character scope)
+
+| Family | `recordType` | Payload summary |
+| --- | --- | --- |
+| `age_deaths` | snapshot | `/age` and `/deaths` `CHANNEL_GLOBAL` reply: `rawEncodedHex` always; `kind` plus extracted `hours`/`minutes`/`days`/`months`/`deaths`/`experienceSinceDeath` only when the existing parser recognizes the template. Unknown template stores raw only. Dedup is per kind, or per raw hex when unknown. Writes require a persistent account and character UUID. |
+
 ### Normative payload fields
 
 | Field | Meaning |

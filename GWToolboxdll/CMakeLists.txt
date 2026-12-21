@@ -281,6 +281,7 @@ set_source_files_properties(
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/QuestChatEvidence.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/AgeDeathsRawChatDiagLogic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/AgeDeathsChatParser.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Modules/AgeDeathsArchiveLogic.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/QuestMissionSnapshot.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/QuestCharacterJourney.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Modules/QuestJourneyBaselineTransition.cpp"

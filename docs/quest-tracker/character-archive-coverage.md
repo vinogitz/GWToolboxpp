@@ -17,7 +17,7 @@ States: `not_audited`, `readable_not_captured`, `implemented_not_validated`, `va
 | C01 | Identity / profile | `implemented_not_validated` | Account/character UUID, session lifecycle via captureSession; display name metadata via existing progress path |
 | C02 | Quests / objectives | `implemented_not_validated` | `quest_log` snapshots from owned `QuestSnapshot` |
 | C03 | Missions / vanquish / dungeon | `implemented_not_validated` | `mission_completion` map + journey timed clears as events when produced |
-| C04 | Level / XP / skill points | `implemented_not_validated` | `journey_fields` + raw `skillPoints`; playtime/deaths still `not_audited` |
+| C04 | Level / XP / skill points | `implemented_not_validated` | `journey_fields` + raw `skillPoints`; playtime/deaths family `age_deaths` is `implemented_not_validated` (raw encoded line always; parsed values when the template is known) |
 | C05 | Skills / professions | `implemented_not_validated` | raw character/account skill id sets + professions; attributes `readable_not_captured` |
 | C06 | Titles / factions | `implemented_not_validated` | raw factions totals; title map via journey titles path partially; current/cap lifetime split S3 |
 | C07 | World / map / cartography | `implemented_not_validated` | map id on records; cartography uint32 sample + `continent=unknown` (not full foggrid) — S3 |
@@ -55,5 +55,6 @@ Source → owned → archive (after identity validity), before Contract reductio
 - Full continent foggrid: **missing capability** in S1 (uint32 sample only).
 - Transaction correlation: **S2-C-1…3** offline implemented (pure correlator + move/use/identify + live bridge); live SC-L* acceptance is **S2-C-4**. Craft/trade/reward producers remain separate TaskSpecs.
 - Combat/position/skillbar/social collectors: later slices.
+- B1 `age_deaths`: code and offline tests only; live `/age` `/deaths` send/archive is **not** verified in this slice.
 - Wayfarer archive consumer: out of scope.
 - Live: S1 L1–L5 PASS (L1 = closed-window collection; **fresh-character first login not live-verified**); S2-A IL1–IL7 + IL-S1 salvage PASS; merchant M1–M3 scoped PASS with documented native-Merchant quote/transact intent gap; temporary merchant probe disabled after live; **S2-B SB-L1…L8 scoped PASS**; S2-C SC-L2/L7 raw + anti-false-pair PASS (repair-06); salvage instance bind OPEN (SIL live); `DATA_CAPTURE_READY=NOT_READY`. Capture readiness gap: [`verification/TOOLBOX-CAPTURE-READINESS-GAP-01.md`](verification/TOOLBOX-CAPTURE-READINESS-GAP-01.md). Quest reward A/B/C evidence: [`verification/TOOLBOX-QUEST-REWARD-COMPLETION-EVIDENCE-01-code-audit.md`](verification/TOOLBOX-QUEST-REWARD-COMPLETION-EVIDENCE-01-code-audit.md).

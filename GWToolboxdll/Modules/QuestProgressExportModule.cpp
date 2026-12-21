@@ -777,6 +777,11 @@ QuestObservationService& QuestProgressExportModule::observation()
     return observation_;
 }
 
+QuestProgress::Archive::CharacterArchiveService& QuestProgressExportModule::archive()
+{
+    return archive_;
+}
+
 void QuestProgressExportModule::RequestFullRefresh()
 {
     if (observation_active_) {
