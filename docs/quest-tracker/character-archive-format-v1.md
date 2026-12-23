@@ -124,3 +124,9 @@ Numeric fields from `GW::Item` owned copy: `itemId`, `agentId`, `modelId`, `mode
 - Salvage StoC `start` archives packet `salvage_item_id` / `salvage_session_id` in detail. Observation `itemId` for pairing may use post-packet UI item only when pre/post UI proves an item-level change for this packet (appeared, or item id changed); frame-only change is not enough. Shared `modelId` between a pending request item and the packet item is supplementary evidence only and must not rewrite the pairing item id. Unchanged leftover UI / missing UI proof keeps the packet id and stays unpaired. A start with no pairable item id is still parked as an open salvage start (session id kept when present) so it blocks anonymous close of an older bound chain. Terminal cancel/success/done never adopt leftover UI item ids; anonymous close of a unique bound chain is blocked when another open salvage intent/start exists; `done` alone is never abort.
 - Ground remove / gold / bare bag diffs never synthesize merchant or pickup intents.
 - Salvage abort is proven only by `salvage_session_cancel` on a bound chain; `salvage_session_done` alone is not abort.
+
+## B2 family (payloadVersion=1, character scope)
+
+| Family | `recordType` | Payload summary |
+| --- | --- | --- |
+| `map_discovery` | snapshot | Raw `cartographed_areas` bits as `bitsBase64` (uint32 little-endian), plus `width`/`height` from `h05B4`, `dwordCount`, `capacity`, `mapId`, `contentHash` (FNV-1a 64), `truncated`, `unexpectedLayout`, `bufferPresent`. Empty or truncated buffers keep whatever raw words were readable. Envelope `continent` is `unknown`. Dedup is the content hash plus envelope `mapId`; `observedAt` is not part of the payload. Sample after map load and at most once per minute; no sample while loading. Writes require a persistent account and character UUID. |

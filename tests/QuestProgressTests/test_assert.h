@@ -28,6 +28,7 @@ void RunChatEvidenceTests();
 void RunAgeDeathsRawChatDiagTests();
 void RunAgeDeathsChatParserTests();
 void RunAgeDeathsArchiveTests();
+void RunMapDiscoveryArchiveTests();
 void RunContractExporterTests();
 void RunExportIndependenceTests();
 void RunExportRequestSessionTests();
