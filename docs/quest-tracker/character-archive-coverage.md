@@ -20,7 +20,7 @@ States: `not_audited`, `readable_not_captured`, `implemented_not_validated`, `va
 | C04 | Level / XP / skill points | `implemented_not_validated` | `journey_fields` + raw `skillPoints`; playtime/deaths family `age_deaths` is `implemented_not_validated` (raw encoded line always; parsed values when the template is known) |
 | C05 | Skills / professions | `implemented_not_validated` | raw character/account skill id sets + professions; attributes `readable_not_captured` |
 | C06 | Titles / factions | `implemented_not_validated` | raw factions totals; title map via journey titles path partially; current/cap lifetime split S3 |
-| C07 | World / map / cartography | `implemented_not_validated` | map id on records; cartography uint32 sample + `continent=unknown` (not full foggrid) — S3 |
+| C07 | World / map / cartography | `implemented_not_validated` | map id on records; journey cartography remains a uint32 percent sample; B2 family `map_discovery` stores the raw `cartographed_areas` bits as base64 with width/height/map id; `continent` stays `unknown` until live proof |
 | C08 | Inventory / equipment | `validated` (scoped: S2-A character bags/equipment; S2-B account panes on tested host) | Full-content only for loaded/unlocked panes; hero → S4 |
 | C09 | Gold / materials / storage | `validated` (scoped: character gold S2-A; storage gold/materials/Xunlai S2-B live SB-L*) | Locked panes emit `loadState=locked`; UI close ≠ forced `not_loaded` when bags readable |
 | C10 | Skillbar / build | `readable_not_captured` | S4 |
@@ -52,7 +52,8 @@ Source → owned → archive (after identity validity), before Contract reductio
 
 ## Explicit gaps (honest)
 
-- Full continent foggrid: **missing capability** in S1 (uint32 sample only).
+- Full continent foggrid: B2 `map_discovery` stores raw `WorldContext::cartographed_areas` bits; live continent-swap is **not** proven from code. Journey percent sample is unchanged.
+- B2 live check still required: after a map change a `map_discovery` record appears; after exploring, bits/hash change; idle same map writes no new record. Also record `h05B4` width/height and content hash on Tyria, then Cantha, then Elona, then Realm of Torment: if width/height or the bit grid identity changes with continent, the buffer is continent-scoped; if not, keep `continent=unknown`.
 - Transaction correlation: **S2-C-1…3** offline implemented (pure correlator + move/use/identify + live bridge); live SC-L* acceptance is **S2-C-4**. Craft/trade/reward producers remain separate TaskSpecs.
 - Combat/position/skillbar/social collectors: later slices.
 - B1 `age_deaths`: code and offline tests only; live `/age` `/deaths` send/archive is **not** verified in this slice.

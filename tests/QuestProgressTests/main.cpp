@@ -909,6 +909,7 @@ int main()
     RunAgeDeathsRawChatDiagTests();
     RunAgeDeathsChatParserTests();
     RunAgeDeathsArchiveTests();
+    RunMapDiscoveryArchiveTests();
     RunContractExporterTests();
     RunExportIndependenceTests();
     RunExportRequestSessionTests();

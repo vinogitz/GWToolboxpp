@@ -103,6 +103,7 @@ public:
         std::string_view account_uuid,
         std::string_view character_uuid) const;
     [[nodiscard]] StreamReadResult ReadAccountStreamForTests(std::string_view account_uuid) const;
+    [[nodiscard]] size_t LastStateCacheSizeForTests() const;
 
     void SetTestHooks(
         std::function<void()> before_persist,
