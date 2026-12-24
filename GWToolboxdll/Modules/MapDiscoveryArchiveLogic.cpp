@@ -237,7 +237,7 @@ QuestProgress::Archive::ArchiveEnqueueResult IngestMapDiscoveryObservation(
         map_id,
         "unknown",
         force_baseline,
-        ContentHashHex(sample));
+        kFamilyMapDiscovery);
 }
 
 }

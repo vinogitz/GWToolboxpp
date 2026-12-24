@@ -1938,4 +1938,10 @@ StreamReadResult CharacterArchiveService::ReadAccountStreamForTests(std::string_
     return ReadStreamPrefix(ResolveAccountStreamDir(archive_root_, account_uuid), io_);
 }
 
+size_t CharacterArchiveService::LastStateCacheSizeForTests() const
+{
+    std::lock_guard lock(mutex_);
+    return last_state_by_key_.size();
+}
+
 }

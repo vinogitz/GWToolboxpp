@@ -112,7 +112,8 @@ void RunMapDiscoveryArchiveTests()
     Expect(first.accepted, "ingest_first");
     const auto same = IngestMapDiscoveryObservation(
         svc, kAcct, kChar, "2026-12-23T00:00:01.000Z", full, false);
-    Expect(same.duplicate_suppressed, "ingest_same_bits_suppressed");
+    Expect(same.duplicate_suppressed, "ingest_same_bits_same_map_suppressed");
+    Expect(svc.LastStateCacheSizeForTests() == 1, "cache_one_after_same_bits");
 
     uint32_t changed_bits[] = {0x1u, 0x2u, 0x3u, 0x5u};
     const auto changed = CopyOwnedSample(148, 64, 2, changed_bits, 4, 4);
@@ -120,10 +121,18 @@ void RunMapDiscoveryArchiveTests()
         svc, kAcct, kChar, "2026-12-23T00:00:02.000Z", changed, false);
     Expect(changed_write.accepted, "ingest_changed_bits");
 
-    const auto other_map = CopyOwnedSample(149, 64, 2, changed_bits, 4, 4);
+    uint32_t third_bits[] = {0x1u, 0x2u, 0x3u, 0x6u};
+    const auto third = CopyOwnedSample(148, 64, 2, third_bits, 4, 4);
+    const auto third_write = IngestMapDiscoveryObservation(
+        svc, kAcct, kChar, "2026-12-23T00:00:02.500Z", third, false);
+    Expect(third_write.accepted, "ingest_third_bits");
+    Expect(svc.LastStateCacheSizeForTests() == 1, "cache_one_after_distinct_bits");
+
+    const auto other_map = CopyOwnedSample(149, 64, 2, third_bits, 4, 4);
     const auto map_write = IngestMapDiscoveryObservation(
         svc, kAcct, kChar, "2026-12-23T00:00:03.000Z", other_map, false);
-    Expect(map_write.accepted, "ingest_map_change_writes");
+    Expect(map_write.accepted, "ingest_same_bits_other_map_writes");
+    Expect(svc.LastStateCacheSizeForTests() == 1, "cache_one_after_map_change");
 
     Expect(!IngestMapDiscoveryObservation(
                 svc, "", kChar, "2026-12-23T00:00:04.000Z", full, false)
@@ -147,13 +156,14 @@ void RunMapDiscoveryArchiveTests()
 
     svc.DrainForTests();
     const auto stream = svc.ReadCharacterStreamForTests(kAcct, kChar);
-    Expect(stream.records.size() == 5, "ingest_five_records");
-    if (stream.records.size() == 5) {
+    Expect(stream.records.size() == 6, "ingest_six_records");
+    if (stream.records.size() == 6) {
         Expect(stream.records[0].family == kFamilyMapDiscovery, "ingest_family");
         Expect(stream.records[0].continent == "unknown", "ingest_continent_unknown");
         Expect(stream.records[0].payload_json.find("bitsBase64") != std::string::npos, "ingest_raw_kept");
-        Expect(stream.records[3].availability == "unavailable", "ingest_empty_unavailable");
-        Expect(stream.records[4].payload_json.find("\"truncated\":true") != std::string::npos,
+        Expect(stream.records[0].payload_json.find("contentHash") != std::string::npos, "ingest_hash_kept");
+        Expect(stream.records[4].availability == "unavailable", "ingest_empty_unavailable");
+        Expect(stream.records[5].payload_json.find("\"truncated\":true") != std::string::npos,
             "ingest_truncated_kept");
         Expect(stream.records[0].account_uuid == kAcct && stream.records[0].character_uuid == kChar,
             "ingest_identity_bound");
